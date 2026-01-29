@@ -1,8 +1,7 @@
 """
-Type definitions for the Hamilton engine.
+Type definitions for the whole framework.
 
-This module defines the fundamental types used throughout the framework,
-ensuring type safety and consistency across all components.
+Keeping all the types in one place so they're consistent everywhere.
 """
 
 from __future__ import annotations
@@ -29,20 +28,20 @@ from datetime import datetime
 
 
 # =============================================================================
-# Primitive Types
+# Basic Types
 # =============================================================================
 
 NodeId = Union[int, str]
-"""Unique identifier for a node in a graph."""
+"""Node identifier - can be int or string"""
 
 EdgeId = Tuple[NodeId, NodeId]
-"""Edge represented as (source, target) tuple."""
+"""Edge as (source, target) tuple"""
 
 Weight = float
-"""Edge or node weight."""
+"""Edge or node weight"""
 
 Position = Tuple[float, ...]
-"""Position in n-dimensional space (typically 2D or 3D)."""
+"""Position in n-dimensional space (usually 2D)"""
 
 
 # =============================================================================
@@ -58,7 +57,7 @@ class GraphType(Enum):
 
 
 class SolverStatus(Enum):
-    """Status of a solver execution."""
+    """What state the solver is in."""
     PENDING = auto()
     RUNNING = auto()
     COMPLETED = auto()
@@ -68,12 +67,12 @@ class SolverStatus(Enum):
 
 
 class SolutionQuality(Enum):
-    """Quality classification of a solution."""
-    OPTIMAL = auto()      # Proven optimal
-    FEASIBLE = auto()     # Valid but not proven optimal
-    PARTIAL = auto()      # Incomplete solution
-    INFEASIBLE = auto()   # Violates constraints
-    UNKNOWN = auto()      # Quality not determined
+    """How good is the solution we found?"""
+    OPTIMAL = auto()      # proven optimal
+    FEASIBLE = auto()     # valid but might not be optimal
+    PARTIAL = auto()      # incomplete
+    INFEASIBLE = auto()   # violates constraints
+    UNKNOWN = auto()      # dunno
 
 
 # =============================================================================
@@ -82,7 +81,7 @@ class SolutionQuality(Enum):
 
 @dataclass(frozen=True)
 class NodeData:
-    """Data associated with a node."""
+    """Data for a node."""
     id: NodeId
     weight: Weight = 1.0
     position: Optional[Position] = None
@@ -94,7 +93,7 @@ class NodeData:
 
 @dataclass(frozen=True)
 class EdgeData:
-    """Data associated with an edge."""
+    """Data for an edge."""
     source: NodeId
     target: NodeId
     weight: Weight = 1.0
@@ -113,12 +112,11 @@ class PathSolution:
     """
     A solution to a path problem.
     
-    Attributes:
-        path: Ordered sequence of node IDs representing the path
-        cost: Total cost/objective value of the solution
-        quality: Quality classification
-        is_valid: Whether the path satisfies all constraints
-        metadata: Additional solver-specific information
+    path: the nodes in order
+    cost: total cost/objective value
+    quality: how good is it
+    is_valid: does it satisfy constraints
+    metadata: extra stuff from the solver
     """
     path: List[NodeId]
     cost: float
@@ -137,21 +135,21 @@ class PathSolution:
     
     @property
     def edges(self) -> List[EdgeId]:
-        """Return the edges traversed by this path."""
+        """Get edges in the path."""
         return [(self.path[i], self.path[i + 1]) for i in range(len(self.path) - 1)]
     
     @property
     def nodes_visited(self) -> Set[NodeId]:
-        """Return the set of unique nodes visited."""
+        """Unique nodes visited."""
         return set(self.path)
     
     @property
     def is_cycle(self) -> bool:
-        """Check if the path forms a cycle."""
+        """Check if it's a cycle (starts and ends at same node)."""
         return len(self.path) > 1 and self.path[0] == self.path[-1]
     
     def hash(self) -> str:
-        """Compute a deterministic hash of the solution."""
+        """Get a hash of the solution for comparison."""
         data = json.dumps({"path": self.path, "cost": self.cost}, sort_keys=True)
         return hashlib.sha256(data.encode()).hexdigest()[:16]
 
@@ -159,20 +157,10 @@ class PathSolution:
 @dataclass
 class SolverResult:
     """
-    Complete result of a solver execution.
+    Result from running a solver.
     
-    Attributes:
-        solution: Best solution found (may be None if failed)
-        status: Final status of the solver
-        runtime_seconds: Wall-clock time taken
-        iterations: Number of iterations/generations
-        nodes_expanded: Number of nodes explored (for tree searches)
-        solutions_found: Total number of valid solutions found
-        convergence_history: Cost over time for analysis
-        events: Recorded solver events
-        parameters: Solver parameters used
-        seed: Random seed for reproducibility
-        timestamp: When the solve was completed
+    Has the solution (if found), timing info, and various stats
+    about how the solver ran.
     """
     solution: Optional[PathSolution]
     status: SolverStatus
@@ -188,7 +176,7 @@ class SolverResult:
     
     @property
     def success(self) -> bool:
-        """Check if solver found a valid solution."""
+        """Did we find a valid solution?"""
         return (
             self.status == SolverStatus.COMPLETED
             and self.solution is not None
@@ -197,11 +185,11 @@ class SolverResult:
     
     @property
     def best_cost(self) -> Optional[float]:
-        """Return the best cost found, or None."""
+        """Best cost found, or None if no solution."""
         return self.solution.cost if self.solution else None
     
     def summary(self) -> Dict[str, Any]:
-        """Return a summary dict for logging/comparison."""
+        """Get a summary dict for logging."""
         return {
             "status": self.status.name,
             "success": self.success,
@@ -216,9 +204,10 @@ class SolverResult:
 @dataclass
 class Budget:
     """
-    Resource budget for solver execution.
+    Resource limits for the solver.
     
-    Supports multiple budget types that can be combined.
+    Can limit by time, iterations, nodes explored, or solutions found.
+    Solver stops when any limit is hit.
     """
     time_seconds: Optional[float] = None
     iterations: Optional[int] = None
@@ -232,7 +221,7 @@ class Budget:
         nodes: int = 0,
         solutions: int = 0,
     ) -> bool:
-        """Check if any budget limit has been reached."""
+        """Check if any limit has been reached."""
         if self.time_seconds is not None and elapsed_seconds >= self.time_seconds:
             return True
         if self.iterations is not None and iterations >= self.iterations:
@@ -246,7 +235,7 @@ class Budget:
 
 @dataclass
 class ParameterSpec:
-    """Specification for a solver parameter."""
+    """Describes a solver parameter."""
     name: str
     type: type
     default: Any
@@ -256,7 +245,7 @@ class ParameterSpec:
     description: str = ""
     
     def validate(self, value: Any) -> bool:
-        """Validate a parameter value."""
+        """Check if a value is valid for this param."""
         if not isinstance(value, self.type):
             return False
         if self.min_value is not None and value < self.min_value:
@@ -282,10 +271,10 @@ SolverT = TypeVar("SolverT", bound="Solver")
 # =============================================================================
 
 ProgressCallback = Callable[[float, Optional[PathSolution]], None]
-"""Callback for progress updates: (progress_fraction, current_best_solution)"""
+"""Progress callback: (progress_fraction, current_best)"""
 
 EventCallback = Callable[["Event"], None]
-"""Callback for solver events."""
+"""Event callback"""
 
 StopCondition = Callable[[SolverResult], bool]
-"""Custom stop condition: returns True to stop solver."""
+"""Custom stop condition - return True to stop"""

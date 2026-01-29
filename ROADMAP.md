@@ -1,37 +1,37 @@
 # Roadmap
 
-This document outlines planned features and improvements for Hamilton Engine.
+Things I want to add eventually. No promises on timeline lol
 
-## v0.2.0 (In Progress)
+## v0.2.0 (working on it)
 
-- [x] Core graph representations
+- [x] Core graph stuff
 - [x] Exact solvers (DFS, B&B, Held-Karp)
 - [x] Heuristic solvers (GA, SA, ACO, Tabu, ILS)
 - [x] Basic visualization
-- [ ] Better test coverage (currently ~60%)
-- [ ] Performance profiling for large graphs
+- [ ] More tests (coverage is probably like 60% rn)
+- [ ] Profile the slow parts for large graphs
 
-## v0.3.0 (Planned)
+## v0.3.0 (maybe)
 
-- [ ] GPU acceleration for genetic algorithm operations
+- [ ] GPU stuff for genetic algorithm? would be cool
 - [ ] Parallel solver execution
-- [ ] Interactive web-based visualization
-- [ ] Support for directed graphs in TSP variants
-- [ ] TSPLIB format import/export
+- [ ] Web-based visualization instead of matplotlib
+- [ ] Directed graph support for TSP variants
+- [ ] Parse TSPLIB format
 
-## v0.4.0 (Future)
+## v0.4.0 (if I have time)
 
-- [ ] Reinforcement learning based solver
-- [ ] Integration with OR-Tools
-- [ ] Cloud-based distributed solving
-- [ ] Better documentation with tutorials
+- [ ] Try RL-based solver (just curious)
+- [ ] Hook into OR-Tools
+- [ ] Distributed solving
+- [ ] Better docs with actual tutorials
 
-## Known Issues
+## Known bugs / issues
 
-- Memory usage spikes with graphs > 500 nodes in MCTS
-- Held-Karp DP hits recursion limits on some systems
-- Animation export occasionally drops frames
+- Memory spikes with MCTS on graphs > 500 nodes
+- Held-Karp might hit recursion limit on some systems (haven't fixed this yet)
+- Animation export sometimes drops frames, not sure why
 
 ## Contributing
 
-If you want to contribute to any of these, feel free to open an issue first to discuss!
+If you wanna help with any of this open an issue first so we can discuss

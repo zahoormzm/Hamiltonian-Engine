@@ -1,10 +1,11 @@
 """
-Genetic Algorithm solver for path problems.
+Genetic Algorithm solver.
 
-Population-based metaheuristic with crossover and mutation operators.
+Pretty standard GA - population, crossover, mutation, etc.
+Works well for medium sized graphs.
 
-TODO: Add island model for better diversity
-TODO: Consider adaptive mutation rate based on population diversity
+TODO: add island model for better diversity
+TODO: maybe adaptive mutation rate?
 """
 
 from __future__ import annotations

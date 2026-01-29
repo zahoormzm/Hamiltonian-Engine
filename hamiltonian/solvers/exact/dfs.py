@@ -1,7 +1,8 @@
 """
-DFS solver with pruning for Hamiltonian path problems.
+DFS solver with backtracking.
 
-Simple backtracking solver, useful for small graphs and ground truth.
+Brute force basically, but with some pruning.
+Only use for small graphs (n <= 15 or so).
 """
 
 from __future__ import annotations

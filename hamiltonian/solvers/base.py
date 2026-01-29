@@ -1,7 +1,7 @@
 """
 Solver base class and registry.
 
-Defines the interface all solvers must implement.
+All solvers inherit from the Solver class and implement _solve().
 """
 
 from __future__ import annotations
@@ -20,12 +20,12 @@ if TYPE_CHECKING:
 
 class Solver(ABC):
     """
-    Abstract base class for all solvers.
+    Base class for solvers.
     
-    Solvers must implement:
-    - _solve(): Core solving logic
-    - get_parameters(): Parameter specifications
-    - name: Solver name
+    Subclasses need to implement:
+    - _solve(): the actual solving logic
+    - get_parameters(): list of parameter specs
+    - name property
     """
     
     def __init__(self, seed: Optional[int] = None):
@@ -34,7 +34,7 @@ class Solver(ABC):
         self._params: Dict[str, Any] = {}
         self._emitter = EventEmitter()
         
-        # Initialize with defaults
+        # set defaults
         for spec in self.get_parameters():
             self._params[spec.name] = spec.default
     
@@ -46,17 +46,17 @@ class Solver(ABC):
     
     @property
     def description(self) -> str:
-        """Solver description."""
+        """Optional description."""
         return f"{self.name} solver"
     
     @abstractmethod
     def get_parameters(self) -> List[ParameterSpec]:
-        """Return parameter specifications."""
+        """Return parameter specs for this solver."""
         pass
     
     @abstractmethod
     def _solve(self, problem: PathProblem, budget: Budget) -> SolverResult:
-        """Core solving logic (to be implemented by subclasses)."""
+        """The actual solving logic - implement this in subclasses."""
         pass
     
     def set_parameters(self, **kwargs: Any) -> None:
@@ -74,21 +74,20 @@ class Solver(ABC):
         return self._params.get(name)
     
     def set_seed(self, seed: int) -> None:
-        """Set random seed for reproducibility."""
+        """Set random seed."""
         self._seed = seed
         self._rng = random.Random(seed)
     
     @property
     def emitter(self) -> EventEmitter:
-        """Get the event emitter."""
+        """Get event emitter for subscribing to events."""
         return self._emitter
     
     def solve(self, problem: PathProblem, budget: Budget) -> SolverResult:
         """
-        Solve a problem within the given budget.
+        Solve the problem within budget.
         
-        This method handles timing, error handling, and event emission.
-        Subclasses should implement _solve().
+        This handles timing and error handling, then calls _solve().
         """
         self._emitter = EventEmitter(solver_id=self.name)
         self._emitter.start()
@@ -119,11 +118,11 @@ class Solver(ABC):
         return result
     
     def supports_streaming(self) -> bool:
-        """Whether this solver supports real-time event streaming."""
+        """Whether this solver supports event streaming."""
         return True
     
     def copy(self) -> Solver:
-        """Create a copy of this solver with same parameters."""
+        """Make a copy with same params."""
         new_solver = self.__class__(seed=self._seed)
         new_solver.set_parameters(**self._params)
         return new_solver
@@ -131,9 +130,9 @@ class Solver(ABC):
 
 class SolverRegistry:
     """
-    Registry for solver implementations.
+    Registry for solvers.
     
-    Allows discovery and instantiation of solvers by name.
+    Register solvers by name so they can be looked up later.
     """
     
     _solvers: Dict[str, Type[Solver]] = {}
@@ -153,12 +152,12 @@ class SolverRegistry:
     
     @classmethod
     def list_solvers(cls) -> List[str]:
-        """List all registered solvers."""
+        """List registered solver names."""
         return list(cls._solvers.keys())
     
     @classmethod
     def get_info(cls, name: str) -> Dict[str, Any]:
-        """Get solver information."""
+        """Get info about a solver."""
         solver = cls.get(name)
         return {
             "name": solver.name,

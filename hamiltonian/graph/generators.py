@@ -1,9 +1,9 @@
 """
-Graph generators for testing and benchmarking.
+Graph generators for testing.
 
-Provides deterministic and stochastic graph generation with reproducible seeds.
+Has a bunch of common graph types you can generate with reproducible seeds.
 
-TODO: Add TSPLIB format parser (see http://comopt.ifi.uni-heidelberg.de/software/TSPLIB95/)
+TODO: add TSPLIB parser eventually
 """
 
 from __future__ import annotations
@@ -17,11 +17,11 @@ from hamilton.graph.base import GraphBase
 
 
 class GraphGenerator:
-    """Factory for generating various graph types."""
+    """Factory for making various graph types."""
     
     @staticmethod
     def complete(n: int, directed: bool = False, weighted: bool = False, seed: Optional[int] = None) -> AdjacencyListGraph:
-        """Generate complete graph K_n."""
+        """Make a complete graph K_n."""
         rng = random.Random(seed)
         g = AdjacencyListGraph(directed=directed)
         for i in range(n):
@@ -34,7 +34,7 @@ class GraphGenerator:
     
     @staticmethod
     def cycle(n: int, directed: bool = False) -> AdjacencyListGraph:
-        """Generate cycle graph C_n."""
+        """Make a cycle graph C_n."""
         g = AdjacencyListGraph(directed=directed)
         for i in range(n):
             g.add_node(i)
@@ -44,7 +44,7 @@ class GraphGenerator:
     
     @staticmethod
     def path(n: int, directed: bool = False) -> AdjacencyListGraph:
-        """Generate path graph P_n."""
+        """Make a path graph P_n."""
         g = AdjacencyListGraph(directed=directed)
         for i in range(n):
             g.add_node(i)
@@ -54,7 +54,7 @@ class GraphGenerator:
     
     @staticmethod
     def grid(rows: int, cols: int, directed: bool = False, include_diagonals: bool = False) -> AdjacencyListGraph:
-        """Generate 2D grid/lattice graph."""
+        """Make a 2D grid graph."""
         g = AdjacencyListGraph(directed=directed)
         for r in range(rows):
             for c in range(cols):
@@ -75,7 +75,10 @@ class GraphGenerator:
     
     @staticmethod
     def erdos_renyi(n: int, p: float, directed: bool = False, seed: Optional[int] = None) -> AdjacencyListGraph:
-        """Generate Erdős–Rényi random graph G(n, p)."""
+        """
+        Generate Erdos-Renyi random graph G(n, p).
+        Each edge exists with probability p.
+        """
         rng = random.Random(seed)
         g = AdjacencyListGraph(directed=directed)
         for i in range(n):
@@ -89,22 +92,25 @@ class GraphGenerator:
     
     @staticmethod
     def barabasi_albert(n: int, m: int, seed: Optional[int] = None) -> AdjacencyListGraph:
-        """Generate Barabási–Albert preferential attachment graph."""
+        """
+        Generate Barabasi-Albert scale-free graph.
+        New nodes connect to m existing nodes with preferential attachment.
+        """
         if m < 1 or m >= n:
             raise ValueError("m must be at least 1 and less than n")
         
         rng = random.Random(seed)
         g = AdjacencyListGraph(directed=False)
         
-        # Start with complete graph of m+1 nodes
+        # start with complete graph of m+1 nodes
         for i in range(m + 1):
             g.add_node(i)
         for i in range(m + 1):
             for j in range(i + 1, m + 1):
                 g.add_edge(i, j)
         
-        # Add remaining nodes with preferential attachment
-        targets = list(range(m + 1)) * m  # Degree list for preferential attachment
+        # add remaining nodes with preferential attachment
+        targets = list(range(m + 1)) * m  # degree list
         
         for i in range(m + 1, n):
             g.add_node(i)
@@ -121,14 +127,17 @@ class GraphGenerator:
     
     @staticmethod
     def watts_strogatz(n: int, k: int, p: float, seed: Optional[int] = None) -> AdjacencyListGraph:
-        """Generate Watts-Strogatz small-world graph."""
+        """
+        Generate Watts-Strogatz small-world graph.
+        Start with ring lattice, then rewire edges with prob p.
+        """
         if k % 2 != 0:
             raise ValueError("k must be even")
         
         rng = random.Random(seed)
         g = AdjacencyListGraph(directed=False)
         
-        # Create ring lattice
+        # ring lattice
         for i in range(n):
             g.add_node(i)
         
@@ -136,13 +145,12 @@ class GraphGenerator:
             for j in range(1, k // 2 + 1):
                 g.add_edge(i, (i + j) % n)
         
-        # Rewire edges
+        # rewire
         for i in range(n):
             for j in range(1, k // 2 + 1):
                 if rng.random() < p:
                     target = (i + j) % n
                     g.remove_edge(i, target)
-                    # Choose new target
                     candidates = [x for x in range(n) if x != i and not g.has_edge(i, x)]
                     if candidates:
                         new_target = rng.choice(candidates)
@@ -152,12 +160,12 @@ class GraphGenerator:
     
     @staticmethod
     def geometric(n: int, radius: float, dimensions: int = 2, seed: Optional[int] = None) -> GeometricGraph:
-        """Generate random geometric graph."""
+        """Random geometric graph - connect nodes within radius."""
         return GeometricGraph.random_geometric(n, radius, dimensions=dimensions, seed=seed)
     
     @staticmethod
     def star(n: int, directed: bool = False) -> AdjacencyListGraph:
-        """Generate star graph with center node 0."""
+        """Star graph with center at node 0."""
         g = AdjacencyListGraph(directed=directed)
         for i in range(n):
             g.add_node(i)
@@ -167,14 +175,14 @@ class GraphGenerator:
     
     @staticmethod
     def wheel(n: int, directed: bool = False) -> AdjacencyListGraph:
-        """Generate wheel graph (hub + cycle)."""
+        """Wheel graph - hub connected to a cycle."""
         g = AdjacencyListGraph(directed=directed)
         for i in range(n):
             g.add_node(i)
-        # Hub connections
+        # hub
         for i in range(1, n):
             g.add_edge(0, i)
-        # Rim connections
+        # rim
         for i in range(1, n - 1):
             g.add_edge(i, i + 1)
         g.add_edge(n - 1, 1)
@@ -182,7 +190,7 @@ class GraphGenerator:
     
     @staticmethod
     def bipartite(n1: int, n2: int, p: float = 1.0, seed: Optional[int] = None) -> AdjacencyListGraph:
-        """Generate random bipartite graph."""
+        """Random bipartite graph."""
         rng = random.Random(seed)
         g = AdjacencyListGraph(directed=False)
         
@@ -200,7 +208,10 @@ class GraphGenerator:
     
     @staticmethod
     def regular(n: int, degree: int, seed: Optional[int] = None) -> AdjacencyListGraph:
-        """Generate random regular graph (all nodes have same degree)."""
+        """
+        Random regular graph where all nodes have same degree.
+        Uses configuration model with retries.
+        """
         if n * degree % 2 != 0:
             raise ValueError("n * degree must be even")
         if degree >= n:
@@ -211,7 +222,7 @@ class GraphGenerator:
         for i in range(n):
             g.add_node(i)
         
-        # Configuration model with retry
+        # configuration model - might need multiple tries
         max_attempts = 100
         for _ in range(max_attempts):
             g = AdjacencyListGraph(directed=False)
@@ -233,11 +244,14 @@ class GraphGenerator:
             if success:
                 return g
         
-        raise RuntimeError("Could not generate regular graph")
+        raise RuntimeError("couldn't generate regular graph after many attempts")
     
     @staticmethod
     def hamiltonian_guaranteed(n: int, extra_edges: int = 0, seed: Optional[int] = None) -> AdjacencyListGraph:
-        """Generate graph with guaranteed Hamiltonian cycle plus extra edges."""
+        """
+        Generate a graph that definitely has a Hamiltonian cycle.
+        Useful for testing - adds extra random edges too.
+        """
         rng = random.Random(seed)
         nodes = list(range(n))
         rng.shuffle(nodes)
@@ -246,11 +260,11 @@ class GraphGenerator:
         for i in range(n):
             g.add_node(i)
         
-        # Create Hamiltonian cycle
+        # create hamiltonian cycle
         for i in range(n):
             g.add_edge(nodes[i], nodes[(i + 1) % n])
         
-        # Add extra random edges
+        # add some extra edges
         added = 0
         attempts = 0
         while added < extra_edges and attempts < extra_edges * 10:
@@ -264,7 +278,7 @@ class GraphGenerator:
     
     @classmethod
     def from_spec(cls, spec: str, **kwargs) -> GraphBase:
-        """Generate graph from specification string."""
+        """Generate graph from a spec string like 'erdos_renyi'."""
         generators = {
             "complete": cls.complete,
             "cycle": cls.cycle,

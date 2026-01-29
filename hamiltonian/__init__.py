@@ -1,27 +1,27 @@
 """
 Hamilton Engine
-===============
 
-A modular, extensible experimental framework for studying Hamiltonian-type
-path problems and related NP-hard routing problems.
+A framework for messing with Hamiltonian path problems and other NP-hard
+graph optimization stuff. Built this for experimenting with different
+solvers and comparing their performance.
 
-Core Features:
-- Multiple graph representations (adjacency list, matrix, geometric, implicit)
-- Rich set of graph generators
-- Generalized problem API (Hamiltonian Path/Cycle, TSP, Orienteering, etc.)
-- Exact solvers (DFS, Branch & Bound, Held-Karp)
-- Heuristic solvers (GA, SA, ACO, Tabu Search, ILS)
-- Large-scale strategies (Greedy, Beam Search, MCTS)
-- Reproducible experiment framework
-- Visualization toolkit
+Features:
+- Multiple graph representations (adjacency list, matrix, geometric)
+- Graph generators for testing
+- Problem API for Hamilton Path/Cycle, TSP, Orienteering etc
+- Exact solvers: DFS, Branch & Bound, Held-Karp
+- Heuristics: GA, SA, ACO, Tabu, ILS
+- Large-scale: Greedy, Beam Search, MCTS
+- Experiment framework
+- Basic visualization
 
-Quick Start:
+Example:
     >>> from hamilton import create_graph, solve
     >>> G = create_graph("erdos_renyi", n=20, p=0.5, seed=42)
     >>> result = solve(G, solver="genetic", time_limit=10)
     >>> print(result.solution.cost)
 
-For solver comparison:
+For experiments:
     >>> from hamilton import run_experiment
     >>> results = run_experiment(graphs, ["genetic", "sa"], trials=5)
     >>> print(results.best_solver())
@@ -49,10 +49,10 @@ from hamilton.core.types import (
 # Events
 from hamilton.core.events import Event, EventType, EventEmitter
 
-# Configuration
+# Config
 from hamilton.core.config import Config, get_config
 
-# Graph representations
+# Graph stuff
 from hamilton.graph.base import GraphBase
 from hamilton.graph.adjacency_list import AdjacencyListGraph
 from hamilton.graph.adjacency_matrix import AdjacencyMatrixGraph
@@ -87,7 +87,7 @@ from hamilton.api.facade import (
     list_generators,
 )
 
-# Register all built-in solvers
+# Register all the built-in solvers
 from hamilton.solvers.exact import DFSSolver, BranchAndBoundSolver, HeldKarpSolver
 from hamilton.solvers.heuristics import (
     GeneticSolver,
@@ -120,7 +120,7 @@ __all__ = [
     "Event",
     "EventType",
     "EventEmitter",
-    # Configuration
+    # Config
     "Config",
     "get_config",
     # Graph

@@ -1,46 +1,36 @@
-# 🔮 Hamilton Engine
+# Hamilton Engine
 
-<div align="center">
+An optimization framework I built for experimenting with Hamiltonian path problems and similar NP-hard stuff like TSP.
 
-**A Modular Optimization Framework for Hamiltonian-Type Path Problems**
+## What is this?
 
-[![Python 3.10+](https://img.shields.io/badge/python-3.10+-blue.svg)](https://www.python.org/downloads/)
-[![License: MIT](https://img.shields.io/badge/License-MIT-green.svg)](LICENSE)
+Basically this is a framework for messing around with graph algorithms - specifically stuff like finding Hamiltonian paths/cycles, solving TSP, etc. I needed something modular for my experiments so I could easily swap out different solvers and compare them.
 
-</div>
+**What's included:**
+- Different graph representations (adjacency list, matrix, geometric)
+- A bunch of graph generators (random graphs, grids, scale-free networks...)
+- Exact solvers like DFS and dynamic programming (Held-Karp)
+- Metaheuristics: genetic algorithm, simulated annealing, ant colony, tabu search
+- Some large-scale approaches for bigger graphs (greedy, beam search, MCTS)
+- Basic visualization for debugging
 
----
+## Getting Started
 
-## 🎯 Overview
-
-Hamilton Engine is a comprehensive, extensible experimental framework for studying **Hamiltonian-type path problems** and related **NP-hard routing problems**. It provides:
-
-- 🔷 **Multiple graph representations** (adjacency list, matrix, geometric, implicit)
-- 🎲 **Rich graph generators** (Erdős–Rényi, Barabási–Albert, grid, geometric, and more)
-- 🧩 **Generalized problem API** (Hamiltonian Path/Cycle, TSP, Orienteering, Prize-Collecting)
-- ⚡ **Exact solvers** (DFS, Branch & Bound, Held-Karp DP)
-- 🧬 **Heuristic solvers** (Genetic Algorithm, Simulated Annealing, Ant Colony, Tabu Search, ILS)
-- 🚀 **Large-scale strategies** (Greedy, Beam Search, MCTS)
-- 🔬 **Reproducible experiments** with statistical analysis
-- 📊 **Visualization toolkit** for graphs, paths, and convergence
-
-## 🚀 Quick Start
-
-### Installation
+### Install
 
 ```bash
 pip install -e .
 ```
 
-### Basic Usage
+### Quick example
 
 ```python
 from hamilton import create_graph, solve
 
-# Create a random graph
+# make a random graph
 G = create_graph("erdos_renyi", n=20, p=0.5, seed=42)
 
-# Solve Hamiltonian path problem
+# try to find a hamiltonian path with GA
 result = solve(G, solver="genetic", time_limit=10)
 
 if result.success:
@@ -48,15 +38,13 @@ if result.success:
     print(f"Path: {result.solution.path}")
 ```
 
-### Run an Experiment
+### Comparing solvers
 
 ```python
 from hamilton import create_graph, run_experiment
 
-# Create test graphs
 graphs = [create_graph("erdos_renyi", n=30, p=0.4, seed=i) for i in range(5)]
 
-# Compare solvers
 results = run_experiment(
     graphs=graphs,
     solvers=["genetic", "simulated_annealing", "tabu"],
@@ -65,135 +53,126 @@ results = run_experiment(
     time_limit=30,
 )
 
-# Get the best solver
 print(f"Best solver: {results.best_solver()}")
 ```
 
-## 📖 Documentation
+## Usage
 
-### Graph Creation
+### Creating graphs
 
 ```python
 from hamilton.graph import GraphGenerator, AdjacencyListGraph
 
-# From generators
+# random graphs
 G = GraphGenerator.erdos_renyi(n=100, p=0.3, seed=42)
 G = GraphGenerator.barabasi_albert(n=100, m=3, seed=42)
 G = GraphGenerator.grid(rows=10, cols=10)
 G = GraphGenerator.geometric(n=50, radius=0.3)
 
-# Manual construction
+# or build manually
 G = AdjacencyListGraph()
 G.add_node(0)
 G.add_node(1)
 G.add_edge(0, 1, weight=5.0)
 
-# From files
+# load from file
 from hamilton.graph import GraphIO
 G = GraphIO.from_csv_file("edges.csv")
-G = GraphIO.from_json_file("graph.json")
 ```
 
-### Problem Types
+### Problem types
 
 ```python
 from hamilton.problem import HamiltonianPath, HamiltonianCycle, TSP, Orienteering
 
-# Hamiltonian Path
+# standard hamiltonian path
 problem = HamiltonianPath(graph=G, start=0, end=9)
 
-# TSP (minimum cost Hamiltonian cycle)
+# TSP (minimize total distance)
 problem = TSP(graph=G)
 
-# Orienteering (maximize profit within budget)
+# orienteering (maximize profit within budget)
 problem = Orienteering(graph=G, profits={0: 10, 1: 5, 2: 8}, budget=100)
 ```
 
-### Solvers
+### Available solvers
 
-| Solver | Type | Best For | Parameters |
-|--------|------|----------|------------|
-| `dfs` | Exact | n ≤ 15 | `find_all`, `find_best` |
-| `branch_bound` | Exact | n ≤ 20 | `bound_type`, `search_order` |
-| `held_karp` | Exact | TSP, n ≤ 20 | `max_nodes` |
-| `genetic` | Heuristic | n ≤ 1000 | `population_size`, `mutation_rate` |
-| `simulated_annealing` | Heuristic | n ≤ 5000 | `initial_temp`, `cooling_rate` |
-| `ant_colony` | Heuristic | n ≤ 2000 | `n_ants`, `alpha`, `beta` |
-| `tabu` | Heuristic | n ≤ 5000 | `tabu_tenure` |
-| `ils` | Heuristic | n ≤ 10000 | `perturbation_strength` |
-| `greedy` | Fast | n ≤ 100000 | `construction`, `improve` |
-| `beam_search` | Large-scale | n ≤ 50000 | `beam_width` |
-| `mcts` | Large-scale | n ≤ 1000 | `exploration` |
-| `adaptive` | Hybrid | Any | Auto-selects based on size |
+| Solver | Type | Good for | Notes |
+|--------|------|----------|-------|
+| `dfs` | Exact | n ≤ 15 | brute force, finds all paths if you want |
+| `branch_bound` | Exact | n ≤ 20 | prunes bad branches |
+| `held_karp` | Exact | TSP, n ≤ 20 | DP approach, O(n²2ⁿ) |
+| `genetic` | Heuristic | n ≤ 1000 | population-based, pretty reliable |
+| `simulated_annealing` | Heuristic | n ≤ 5000 | good for large instances |
+| `ant_colony` | Heuristic | n ≤ 2000 | pheromone-based |
+| `tabu` | Heuristic | n ≤ 5000 | avoids cycling back |
+| `ils` | Heuristic | n ≤ 10000 | iterated local search |
+| `greedy` | Fast | n ≤ 100000 | quick but not great quality |
+| `beam_search` | Large-scale | n ≤ 50000 | keeps top k candidates |
+| `mcts` | Large-scale | n ≤ 1000 | monte carlo tree search |
+| `adaptive` | Hybrid | Any | picks solver based on graph size |
 
-### Visualization
+### Plotting
 
 ```python
 from hamilton.visualization import GraphVisualizer, ConvergencePlotter
 
-# Plot graph with solution
 viz = GraphVisualizer()
 viz.plot(G, path=result.solution, title="Solution", save_path="solution.png")
 
-# Plot convergence
+# see how the solver converged
 plotter = ConvergencePlotter()
 plotter.plot_single(result, save_path="convergence.png")
 ```
 
-## 📁 Project Structure
+## Project structure
 
 ```
 hamilton/
 ├── hamilton/
-│   ├── core/           # Types, events, config, logging
-│   ├── graph/          # Graph representations and generators
-│   ├── problem/        # Problem definitions and constraints
-│   ├── solvers/        # Solver implementations
+│   ├── core/           # types, events, config
+│   ├── graph/          # graph classes and generators
+│   ├── problem/        # problem definitions
+│   ├── solvers/        # all the solver implementations
 │   │   ├── exact/      # DFS, B&B, Held-Karp
 │   │   ├── heuristics/ # GA, SA, ACO, Tabu, ILS
 │   │   ├── large_scale/# Greedy, Beam, MCTS
-│   │   └── hybrid/     # Adaptive solvers
-│   ├── metrics/        # Collection and statistics
-│   ├── experiments/    # Experiment framework
-│   ├── visualization/  # Plotting and animation
-│   └── api/            # High-level facade
-├── examples/           # Usage examples
-├── tests/              # Test suite
-└── docs/               # Documentation
+│   │   └── hybrid/     # adaptive solver
+│   ├── metrics/        # performance tracking
+│   ├── experiments/    # experiment runner
+│   ├── visualization/  # plotting stuff
+│   └── api/            # high-level functions
+├── examples/
+└── tests/
 ```
 
-## ⚠️ Known Limitations
+## Limitations
 
-### Scaling Walls
+Yeah there are some issues I haven't fixed yet:
 
-| Solver | Max Practical Size | Issue |
-|--------|-------------------|-------|
-| Held-Karp | n ≤ 25 | O(n·2^n) memory |
-| Branch & Bound | n ≤ 20 | Exponential time |
-| MCTS | n ≤ 1000 | Tree memory |
+**Size limits:**
+- Held-Karp blows up memory around n=25 (it's O(n·2^n) space)
+- Branch and bound gets slow past n=20
+- MCTS uses a lot of memory for the tree
 
-### No Guarantee Cases
+**Heuristics aren't guaranteed:**
+- They might not find a path even if one exists
+- Random sparse graphs often don't have Hamiltonian paths anyway
+- Success rate varies a lot depending on graph structure
 
-- **Heuristics may fail** to find a Hamiltonian path even when one exists
-- **Sparse random graphs** often lack Hamiltonian paths
-- **Success rate is a metric**, not a promise
+**Other stuff:**
+- Disconnected graphs obviously won't work
+- Very sparse graphs are hard
+- Some edge cases probably aren't handled well
 
-### Pathological Graphs
+## Contributing
 
-- Disconnected graphs (no solution exists)
-- Extremely sparse graphs (few valid paths)
-- Adversarial degree distributions
+Feel free to open issues or PRs if you find bugs or want to add stuff.
 
-## 🤝 Contributing
+## License
 
-Contributions are welcome! Please see [CONTRIBUTING.md](CONTRIBUTING.md) for guidelines.
-
-## 📄 License
-
-MIT License - see [LICENSE](LICENSE) for details.
+MIT - see [LICENSE](LICENSE)
 
 ---
 
-<div align="center">
-<i>Built for researchers and engineers studying hard optimization problems.</i>
-</div>
+Built for experimenting with NP-hard optimization problems.
